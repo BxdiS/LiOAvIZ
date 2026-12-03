@@ -39,13 +39,13 @@ void print_matrix(int **m, int rows, int cols) {
     }
 }
 
-/* random graph: symmetric, no loops */
-void fill_adj(int **a, int n) {
+/* random graph: symmetric, no loops, edge appears with probability p */
+void fill_adj(int **a, int n, double p) {
     int i, j;
     for (i = 0; i < n; i++) {
         a[i][i] = 0;
         for (j = i + 1; j < n; j++) {
-            a[i][j] = rand() % 2;
+            a[i][j] = ((double)rand() / ((double)RAND_MAX + 1.0) < p) ? 1 : 0;
             a[j][i] = a[i][j];
         }
     }
@@ -90,9 +90,16 @@ int **identify_vertices(int **a, int n, int u, int v, int *new_n) {
     return b;
 }
 
-/* shrink edge (u, v) = merge two vertices that are linked */
+/* shrink edge (u, v) = merge two vertices that are linked;
+   the edge (u, v) itself becomes a loop on the new vertex */
 int **contract_edge(int **a, int n, int u, int v, int *new_n) {
-    return identify_vertices(a, n, u, v, new_n);
+    int **b;
+    int t;
+
+    if (u > v) { t = u; u = v; v = t; }
+    b = identify_vertices(a, n, u, v, new_n);
+    b[u][u] = 1;    /* loop from the shrunk edge */
+    return b;
 }
 
 /* split vertex v: new vertex n+1 is linked to v and to all neighbors of v */
@@ -312,6 +319,7 @@ void task3(int **m1, int n1, int **m2, int n2) {
 int main(void) {
     int **m1, **m2;
     int n1, n2, choice;
+    double p;
 
     srand(time(NULL));
 
@@ -325,10 +333,17 @@ int main(void) {
         return 0;
     }
 
+    printf("Enter edge probability (0..1): ");
+    scanf("%lf", &p);
+    if (p < 0.0 || p > 1.0) {
+        printf("wrong\n");
+        return 0;
+    }
+
     m1 = create_matrix(n1, n1);
     m2 = create_matrix(n2, n2);
-    fill_adj(m1, n1);
-    fill_adj(m2, n2);
+    fill_adj(m1, n1, p);
+    fill_adj(m2, n2, p);
 
     printf("1 - make two random matrices\n");
     printf("2 - one-graph operations (merge, shrink, split)\n");
