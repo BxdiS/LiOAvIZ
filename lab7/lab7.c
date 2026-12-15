@@ -69,8 +69,8 @@ void dfs_matrix(int **a, int n, int v, int *num) {
             dfs_matrix(a, n, i, num);
 }
 
-/* run DFS for every vertex that is still unvisited */
-void dfs_matrix_all(int **a, int n) {
+/* run DFS from the start vertex, then for every vertex that is still unvisited */
+void dfs_matrix_all(int **a, int n, int start) {
     int *num;
     int i;
 
@@ -83,6 +83,7 @@ void dfs_matrix_all(int **a, int n) {
         num[i] = 0;
 
     printf("DFS order:");
+    dfs_matrix(a, n, start, num);
     for (i = 0; i < n; i++)
         if (num[i] == 0)
             dfs_matrix(a, n, i, num);
@@ -160,7 +161,7 @@ void dfs_list(struct adjlist **head, int v, int *num) {
             dfs_list(head, p->v, num);
 }
 
-void dfs_list_all(struct adjlist **head, int n) {
+void dfs_list_all(struct adjlist **head, int n, int start) {
     int *num;
     int i;
 
@@ -173,6 +174,7 @@ void dfs_list_all(struct adjlist **head, int n) {
         num[i] = 0;
 
     printf("DFS order:");
+    dfs_list(head, start, num);
     for (i = 0; i < n; i++)
         if (num[i] == 0)
             dfs_list(head, i, num);
@@ -227,7 +229,7 @@ void dfs_stack(int **a, int n, int start, int *num) {
     free(pos);
 }
 
-void dfs_stack_all(int **a, int n) {
+void dfs_stack_all(int **a, int n, int start) {
     int *num;
     int i;
 
@@ -240,6 +242,7 @@ void dfs_stack_all(int **a, int n) {
         num[i] = 0;
 
     printf("DFS order:");
+    dfs_stack(a, n, start, num);
     for (i = 0; i < n; i++)
         if (num[i] == 0)
             dfs_stack(a, n, i, num);
@@ -248,34 +251,81 @@ void dfs_stack_all(int **a, int n) {
     free(num);
 }
 
+/* ask for the start vertex; an isolated vertex cannot be chosen */
+int ask_start(int **a, int n) {
+    int s, i, deg;
+
+    while (1) {
+        printf("Enter start vertex (1..%d): ", n);
+        if (scanf("%d", &s) != 1) {
+            printf("wrong\n");
+            while (getchar() != '\n')
+                ;
+            continue;
+        }
+        if (s < 1 || s > n) {
+            printf("wrong\n");
+            continue;
+        }
+        deg = 0;
+        for (i = 0; i < n; i++)
+            deg += a[s - 1][i];
+        if (deg == 0) {
+            printf("vertex %d is isolated, choose another one\n", s);
+            continue;
+        }
+        return s - 1;
+    }
+}
+
 /* matrix + recursive DFS */
 void task1(int **a, int n) {
+    int start;
+    clock_t t0, t1;
+
     printf("\nAdjacency matrix:\n");
     print_matrix(a, n, n);
 
-    dfs_matrix_all(a, n);
+    start = ask_start(a, n);
+    t0 = clock();
+    dfs_matrix_all(a, n, start);
+    t1 = clock();
+    printf("Time: %.6f s\n", (double)(t1 - t0) / CLOCKS_PER_SEC);
 }
 
 /* adjacency lists + the same recursive DFS */
 void task2(int **a, int n) {
     struct adjlist **head;
+    int start;
+    clock_t t0, t1;
 
     head = create_lists(a, n);
 
     printf("\nAdjacency lists:\n");
     print_lists(head, n);
 
-    dfs_list_all(head, n);
+    start = ask_start(a, n);
+    t0 = clock();
+    dfs_list_all(head, n, start);
+    t1 = clock();
+    printf("Time: %.6f s\n", (double)(t1 - t0) / CLOCKS_PER_SEC);
 
     free_lists(head, n);
 }
 
 /* matrix + non-recursive DFS */
 void task3(int **a, int n) {
+    int start;
+    clock_t t0, t1;
+
     printf("\nAdjacency matrix:\n");
     print_matrix(a, n, n);
 
-    dfs_stack_all(a, n);
+    start = ask_start(a, n);
+    t0 = clock();
+    dfs_stack_all(a, n, start);
+    t1 = clock();
+    printf("Time: %.6f s\n", (double)(t1 - t0) / CLOCKS_PER_SEC);
 }
 
 int main(void) {
