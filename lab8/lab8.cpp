@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <queue>
 
 struct adjlist {
     int v;
@@ -13,9 +14,15 @@ struct qnode {
     struct qnode *next;
 };
 
-struct queue {
+struct list_queue {
     struct qnode *head;
     struct qnode *last;
+
+    list_queue() : head(NULL), last(NULL) {}
+    void push(int v);
+    int front();
+    void pop();
+    bool empty();
 };
 
 int **create_matrix(int rows, int cols) {
@@ -69,99 +76,89 @@ void fill_adj(int **a, int n, double p) {
 
 /* --- queue --- */
 
-void queue_init(struct queue *q) {
-    q->head = NULL;
-    q->last = NULL;
-}
-
-void queue_push(struct queue *q, int v) {
+void list_queue::push(int v) {
     struct qnode *p;
 
     p = (struct qnode *)malloc(sizeof(struct qnode));
     if (p == NULL) {
         printf("Memory error\n");
-        return;
+        exit(1);
     }
     p->v = v;
     p->next = NULL;
 
-    if (q->head == NULL) {
-        q->head = p;
-        q->last = p;
-    } else {
-        q->last->next = p;
-        q->last = p;
-    }
+    if (head == NULL)
+        head = p;
+    else
+        last->next = p;
+    last = p;
 }
 
-int queue_front(struct queue *q) {
-    return q->head->v;
+int list_queue::front() {
+    return head->v;
 }
 
-void queue_pop(struct queue *q) {
+void list_queue::pop() {
     struct qnode *tmp;
 
-    if (q->head == NULL) return;
-    tmp = q->head;
-    q->head = q->head->next;
+    tmp = head;
+    head = head->next;
     free(tmp);
-    if (q->head == NULL) q->last = NULL;
+    if (head == NULL)
+        last = NULL;
 }
 
-int queue_empty(struct queue *q) {
-    return q->head == NULL;
-}
-
-void queue_free(struct queue *q) {
-    while (!queue_empty(q))
-        queue_pop(q);
+bool list_queue::empty() {
+    return head == NULL;
 }
 
 /* --- BFS over the adjacency matrix --- */
 
 /* BFS(v): all nearest neighbours first, then the neighbours of the
    neighbours and so on; the queue keeps the order of visiting */
-void bfs_matrix(int **a, int n, int v, int *num) {
-    struct queue q;
+template <typename Queue>
+void bfs_matrix(int **a, int n, int v, int *num, bool show_order) {
+    Queue q;
     int cur, i;
 
-    queue_init(&q);
-    queue_push(&q, v);
+    q.push(v);
     num[v] = 1;
 
-    while (!queue_empty(&q)) {
-        cur = queue_front(&q);
-        queue_pop(&q);
-        printf(" %d", cur + 1);
+    while (!q.empty()) {
+        cur = q.front();
+        q.pop();
+        if (show_order)
+            printf(" %d", cur + 1);
 
         for (i = 0; i < n; i++)
             if (a[cur][i] == 1 && num[i] == 0) {
-                queue_push(&q, i);
+                q.push(i);
                 num[i] = 1;
             }
     }
-
-    queue_free(&q);
 }
 
 /* run BFS for every vertex that is still unvisited */
-void bfs_matrix_all(int **a, int n) {
+template <typename Queue>
+void bfs_matrix_all(int **a, int n, bool show_order) {
     int *num;
     int i;
 
     num = (int *)malloc(n * sizeof(int));
     if (num == NULL) {
         printf("Memory error\n");
-        return;
+        exit(1);
     }
     for (i = 0; i < n; i++)
         num[i] = 0;
 
-    printf("BFS order:");
+    if (show_order)
+        printf("BFS order:");
     for (i = 0; i < n; i++)
         if (num[i] == 0)
-            bfs_matrix(a, n, i, num);
-    printf("\n");
+            bfs_matrix<Queue>(a, n, i, num, show_order);
+    if (show_order)
+        printf("\n");
 
     free(num);
 }
@@ -226,27 +223,24 @@ void print_lists(struct adjlist **head, int n) {
 
 /* the same BFS, but the neighbours are taken from the list */
 void bfs_list(struct adjlist **head, int v, int *num) {
-    struct queue q;
+    std::queue<int> q;
     struct adjlist *p;
     int cur;
 
-    queue_init(&q);
-    queue_push(&q, v);
+    q.push(v);
     num[v] = 1;
 
-    while (!queue_empty(&q)) {
-        cur = queue_front(&q);
-        queue_pop(&q);
+    while (!q.empty()) {
+        cur = q.front();
+        q.pop();
         printf(" %d", cur + 1);
 
         for (p = head[cur]; p != NULL; p = p->next)
             if (num[p->v] == 0) {
-                queue_push(&q, p->v);
+                q.push(p->v);
                 num[p->v] = 1;
             }
     }
-
-    queue_free(&q);
 }
 
 void bfs_list_all(struct adjlist **head, int n) {
@@ -275,7 +269,7 @@ void task1(int **a, int n) {
     printf("\nAdjacency matrix:\n");
     print_matrix(a, n, n);
 
-    bfs_matrix_all(a, n);
+    bfs_matrix_all<std::queue<int> >(a, n, true);
 }
 
 /* adjacency lists + the same BFS */
@@ -292,6 +286,44 @@ void task2(int **a, int n) {
     free_lists(head, n);
 }
 
+/* matrix + BFS with the queue from lab3 */
+void task3(int **a, int n) {
+    printf("\nAdjacency matrix:\n");
+    print_matrix(a, n, n);
+
+    bfs_matrix_all<list_queue>(a, n, true);
+}
+
+/* same graph and traversal, different queues; no printing in the timed runs */
+void task4(double p) {
+    const int repeats = 20;
+    int sizes[] = {100, 200, 400, 800, 1600};
+    int **a;
+    int k, n, i;
+    clock_t t0, t1, t2;
+    double standard_time, list_time;
+
+    printf("\n%5s %16s %16s\n", "n", "std::queue (s)", "list queue (s)");
+    for (k = 0; k < 5; k++) {
+        n = sizes[k];
+        a = create_matrix(n, n);
+        fill_adj(a, n, p);
+
+        t0 = clock();
+        for (i = 0; i < repeats; i++)
+            bfs_matrix_all<std::queue<int> >(a, n, false);
+        t1 = clock();
+        for (i = 0; i < repeats; i++)
+            bfs_matrix_all<list_queue>(a, n, false);
+        t2 = clock();
+
+        standard_time = (double)(t1 - t0) / CLOCKS_PER_SEC / repeats;
+        list_time = (double)(t2 - t1) / CLOCKS_PER_SEC / repeats;
+        printf("%5d %16.6f %16.6f\n", n, standard_time, list_time);
+        free_matrix(a, n);
+    }
+}
+
 int main(void) {
     int **a;
     int n, choice;
@@ -301,15 +333,13 @@ int main(void) {
 
     printf("lab8\n");
     printf("Enter number of vertices: ");
-    scanf("%d", &n);
-    if (n < 1) {
+    if (scanf("%d", &n) != 1 || n < 1) {
         printf("wrong\n");
         return 0;
     }
 
     printf("Enter edge probability (0..1): ");
-    scanf("%lf", &p);
-    if (p < 0.0 || p > 1.0) {
+    if (scanf("%lf", &p) != 1 || !(p >= 0.0 && p <= 1.0)) {
         printf("wrong\n");
         return 0;
     }
@@ -319,8 +349,10 @@ int main(void) {
 
     /* the same graph is reused for every menu item */
     while (1) {
-        printf("\n1 - adjacency matrix, BFS\n");
+        printf("\n1 - adjacency matrix, BFS with std::queue\n");
         printf("2 - adjacency lists, BFS\n");
+        printf("3 - adjacency matrix, BFS with list queue\n");
+        printf("4 - queue time comparison\n");
         printf("0 - exit\n");
         printf("> ");
         if (scanf("%d", &choice) != 1)
@@ -332,6 +364,10 @@ int main(void) {
             task1(a, n);
         else if (choice == 2)
             task2(a, n);
+        else if (choice == 3)
+            task3(a, n);
+        else if (choice == 4)
+            task4(p);
         else
             printf("wrong\n");
     }
