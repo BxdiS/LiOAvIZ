@@ -1,0 +1,57 @@
+Maze path search - course project
+
+================ MENU ================
+ 1 - generate random maze
+ 2 - load maze from file
+ 3 - save maze to file
+ 4 - print maze
+ 5 - solve maze (choose algorithm)
+ 6 - compare all algorithms
+ 7 - save results to file
+ 0 - exit
+======================================
+> file name: maze 6x5 loaded
++-+-+-+-+-+-+
+|S . .|. . .|
++ +-+ + +-+ +
+|. .|.|. .|.|
++ + + +-+ + +
+|.|.|. .|. .|
++ + +-+ + +-+
+|. . .|.|. .|
++ +-+-+ + + +
+|. . . .|. E|
++-+-+-+-+-+-+
+
+================ MENU ================
+ 1 - generate random maze
+ 2 - load maze from file
+ 3 - save maze to file
+ 4 - print maze
+ 5 - solve maze (choose algorithm)
+ 6 - compare all algorithms
+ 7 - save results to file
+ 0 - exit
+======================================
+> 
+--- choose algorithm ---
+ 1 - DFS (depth-first search)
+ 2 - BFS (breadth-first search)
+ 3 - Dijkstra
+ 4 - A*
+ 0 - back
+> 
+--- DFS ---
+path not found
+
+================ MENU ================
+ 1 - generate random maze
+ 2 - load maze from file
+ 3 - save maze to file
+ 4 - print maze
+ 5 - solve maze (choose algorithm)
+ 6 - compare all algorithms
+ 7 - save results to file
+ 0 - exit
+======================================
+> bye

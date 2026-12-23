@@ -1,0 +1,6 @@
+algorithm   visited   length     cost   time, ms
+DFS              53       19       19      0.000
+BFS              56       19       19      0.000
+Dijkstra         56       19       19      0.000
+A*               32       19       19      0.000
+

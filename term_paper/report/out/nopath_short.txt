@@ -1,0 +1,9 @@
+--- choose algorithm ---
+ 1 - DFS (depth-first search)
+ 2 - BFS (breadth-first search)
+ 3 - Dijkstra
+ 4 - A*
+ 0 - back
+> 
+--- DFS ---
+path not found

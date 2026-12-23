@@ -1,0 +1,14 @@
+Maze path search - course project
+
+================ MENU ================
+ 1 - generate random maze
+ 2 - load maze from file
+ 3 - save maze to file
+ 4 - print maze
+ 5 - solve maze (choose algorithm)
+ 6 - compare all algorithms
+ 7 - save results to file
+ 0 - exit
+======================================
+> width  (3..60): height (3..60): swamp percent (0..50): braid percent (0..100): maze 10x10 generated
++-+-+-+-+-+-+-+-+-+-+
