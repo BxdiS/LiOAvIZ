@@ -266,8 +266,6 @@ void bfs_list_all(struct adjlist **head, int n) {
 
 /* matrix + BFS */
 void task1(int **a, int n) {
-    printf("\nAdjacency matrix:\n");
-    print_matrix(a, n, n);
 
     bfs_matrix_all<std::queue<int> >(a, n, true);
 }
@@ -288,8 +286,6 @@ void task2(int **a, int n) {
 
 /* matrix + BFS with the queue from lab3 */
 void task3(int **a, int n) {
-    printf("\nAdjacency matrix:\n");
-    print_matrix(a, n, n);
 
     bfs_matrix_all<list_queue>(a, n, true);
 }
@@ -346,6 +342,9 @@ int main(void) {
 
     a = create_matrix(n, n);
     fill_adj(a, n, p);
+
+    printf("\nAdjacency matrix:\n");
+    print_matrix(a, n, n);
 
     /* the same graph is reused for every menu item */
     while (1) {

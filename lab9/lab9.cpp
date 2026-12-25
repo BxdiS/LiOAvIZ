@@ -227,8 +227,29 @@ void print_dist(int *dist, int n, int start, const char *label) {
         printf(" %d: %d\n", i + 1, dist[i]);
 }
 
-int ask_start(int n) {
+bool has_neighbor(int **a, int n, int v) {
+    int i;
+    for (i = 0; i < n; i++)
+        if (a[v][i])
+            return true;
+    return false;
+}
+
+int first_start(int **a, int n) {
+    int v;
+    for (v = 0; v < n; v++)
+        if (has_neighbor(a, n, v))
+            return v;
+    return -1;
+}
+
+int ask_start(int **a, int n) {
     int s, result, ch;
+
+    if (first_start(a, n) < 0) {
+        printf("All vertices are isolated.\n");
+        return -1;
+    }
 
     while (1) {
         printf("Enter start vertex (1..%d): ", n);
@@ -245,6 +266,10 @@ int ask_start(int n) {
             printf("wrong\n");
             continue;
         }
+        if (!has_neighbor(a, n, s - 1)) {
+            printf("Vertex is isolated. Choose another.\n");
+            continue;
+        }
         return s - 1;
     }
 }
@@ -258,7 +283,7 @@ void task1(int **a, int n) {
     printf("\nAdjacency matrix:\n");
     print_matrix(a, n, n);
 
-    start = ask_start(n);
+    start = ask_start(a, n);
     if (start < 0)
         return;
 
@@ -286,7 +311,7 @@ void task2(int **a, int n) {
     printf("\nAdjacency lists:\n");
     print_lists(head, n);
 
-    start = ask_start(n);
+    start = ask_start(a, n);
     if (start < 0) {
         free_lists(head, n);
         return;
@@ -315,7 +340,7 @@ void task3(int **a, int n) {
     printf("\nAdjacency matrix:\n");
     print_matrix(a, n, n);
 
-    start = ask_start(n);
+    start = ask_start(a, n);
     if (start < 0)
         return;
 
@@ -341,7 +366,7 @@ void task4(int **a, int n) {
     printf("\nAdjacency lists:\n");
     print_lists(head, n);
 
-    start = ask_start(n);
+    start = ask_start(a, n);
     if (start < 0) {
         free_lists(head, n);
         return;
@@ -367,7 +392,7 @@ void task5(double p) {
     int **a;
     struct adjlist **head;
     int *dist;
-    int k, n, i;
+    int k, n, i, start;
     clock_t t0, t1;
     double tb1, td1, tb2, td2;
 
@@ -380,13 +405,19 @@ void task5(double p) {
 
         a = create_matrix(n, n);
         fill_adj(a, n, p);
+        start = first_start(a, n);
+        if (start < 0) {
+            printf("%5d   no edges\n", n);
+            free_matrix(a, n);
+            continue;
+        }
         head = create_lists(a, n);
         dist = new_dist(n);
 
         t0 = clock();
         for (i = 0; i < repeats; i++) {
             reset_dist(dist, n);
-            bfs_dist_matrix(a, n, 0, dist, false);
+            bfs_dist_matrix(a, n, start, dist, false);
         }
         t1 = clock();
         tb1 = (double)(t1 - t0) / CLOCKS_PER_SEC / repeats;
@@ -394,7 +425,7 @@ void task5(double p) {
         t0 = clock();
         for (i = 0; i < repeats; i++) {
             reset_dist(dist, n);
-            dfs_dist_matrix_from(a, n, 0, dist);
+            dfs_dist_matrix_from(a, n, start, dist);
         }
         t1 = clock();
         td1 = (double)(t1 - t0) / CLOCKS_PER_SEC / repeats;
@@ -402,7 +433,7 @@ void task5(double p) {
         t0 = clock();
         for (i = 0; i < repeats; i++) {
             reset_dist(dist, n);
-            bfs_dist_list(head, 0, dist, false);
+            bfs_dist_list(head, start, dist, false);
         }
         t1 = clock();
         tb2 = (double)(t1 - t0) / CLOCKS_PER_SEC / repeats;
@@ -410,7 +441,7 @@ void task5(double p) {
         t0 = clock();
         for (i = 0; i < repeats; i++) {
             reset_dist(dist, n);
-            dfs_dist_list_from(head, 0, dist);
+            dfs_dist_list_from(head, start, dist);
         }
         t1 = clock();
         td2 = (double)(t1 - t0) / CLOCKS_PER_SEC / repeats;

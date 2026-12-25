@@ -213,8 +213,13 @@ int main(int argc, char *argv[]) {
     srand(time(NULL));
     printf("lab10\n");
 
-    weighted = true;
     if (argc == 1) {
+        printf("Enter graph type (0 - unweighted, 1 - weighted): ");
+        if (scanf("%d", &choice) != 1 || (choice != 0 && choice != 1)) {
+            printf("wrong\n");
+            return 1;
+        }
+        weighted = choice == 1;
         printf("Enter graph orientation (0 - undirected, 1 - directed): ");
         if (scanf("%d", &choice) != 1 || (choice != 0 && choice != 1)) {
             printf("wrong\n");
